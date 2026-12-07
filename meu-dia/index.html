@@ -64,6 +64,17 @@ main{padding:16px max(16px,env(safe-area-inset-left)) calc(110px + env(safe-area
 .wd .chip{padding:0;min-height:44px;font-weight:600}
 .pre{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.pre .chip{font-size:13px;min-height:36px;padding:6px 12px}
 .row .t[data-edit]{cursor:pointer}
+.hr{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:3.1em;color:var(--acc)}
+.row.done .hr{color:var(--mut)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px}
+select.in{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 18px) 21px,calc(100% - 13px) 21px;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
+.in:disabled{opacity:.5}
+.cal{width:100%;margin-top:14px;min-height:48px;border-radius:12px;border:1px dashed var(--acc);background:none;color:var(--acc);font-weight:600;cursor:pointer}
+.alarm{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);max-width:560px;margin:0 auto;background:var(--card);color:var(--ink);border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.3);padding:14px 16px;z-index:30;border-left:6px solid var(--cor);animation:drop .3s ease-out}
+.alarm b{display:block;font-size:17px}.alarm small{color:var(--mut)}
+.alarm .acts{margin-top:10px}.alarm .btn{min-height:44px}
+@keyframes drop{from{transform:translateY(-120%)}}
+@media(prefers-reduced-motion:reduce){.alarm{animation:none}}
 .fab{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:50%;border:0;background:var(--cor);color:#fff;font-size:32px;line-height:1;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;z-index:5}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:10}
 .sheet form{background:var(--card);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));animation:up .25s ease-out;max-height:92vh;overflow:auto}
@@ -129,6 +140,9 @@ function repLabel(t){const r=rep(t);if(r==='daily')return'Todo dia';if(r==='once
   if(k==='1,2,3,4,5')return'Dias úteis';if(k==='6,0')return'Fim de semana';if(ds.length===7)return'Todo dia';
   if(ds.length===1){const n=SEM[ds[0]];return(ds[0]===0||ds[0]===6?'Todo ':'Toda ')+n}
   return ds.map(x=>SEM3[x]).join(', ')}
+const REM=[[null,'Sem lembrete'],[0,'Na hora'],[5,'5 min antes'],[10,'10 min antes'],[15,'15 min antes'],[30,'30 min antes'],[60,'1 hora antes'],[120,'2 horas antes']];
+const remLabel=m=>(REM.find(r=>r[0]===m)||REM[0])[1];
+const byTime=(a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99');
 const isDone=(d,id)=>(done[d]||[]).includes(id);
 const isAllDone=d=>{const l=tasksFor(d);return l.length>0&&l.every(t=>isDone(d,t.id))};
 function pruneDone(){const lim=addDays(today(),-370);for(const k in done)if(k<lim)delete done[k]}
@@ -150,12 +164,14 @@ function render(){
   $('#cover').innerHTML=`<div class="top"><h1>Meu Dia</h1><div class="nav"><button data-d="-1" aria-label="Dia anterior">‹</button><span>${esc(dayLabel(day))}</span><button data-d="1" aria-label="Próximo dia">›</button></div></div>
   <div class="hero"><div><div class="big">${n} de ${list.length}</div><div class="sub">${list.length?(n===list.length?'Tudo feito. Boa!':'feitas'):'Nada planejado'}${streak>1?' · '+streak+' dias seguidos':''}</div></div>${ringSvg(p)}</div>
   <div class="week">${week}</div>`;
-  const row=t=>{const on=isDone(day,t.id);return `<div class="row${on?' done':''}"><button class="chk${on?' on':''}" data-chk="${esc(t.id)}" aria-label="${on?'Desmarcar':'Marcar'} ${esc(t.title)}" aria-pressed="${on}"></button><div class="t" data-edit="${esc(t.id)}" role="button" tabindex="0">${esc(t.title)}${rep(t)==='weekly'?`<small>${esc(repLabel(t))}</small>`:''}</div><button class="x" data-deltask="${esc(t.id)}" aria-label="Apagar ${esc(t.title)}">✕</button></div>`};
-  const daily=list.filter(t=>rep(t)==='daily'),weekly=list.filter(t=>rep(t)==='weekly'),once=list.filter(t=>rep(t)==='once');
+  const row=(t,showRep)=>{const on=isDone(day,t.id),info=[];if(showRep&&rep(t)!=='once')info.push(repLabel(t));else if(!showRep&&rep(t)==='weekly')info.push(repLabel(t));if(t.time&&t.remind!=null)info.push('Lembrete: '+remLabel(t.remind).toLowerCase());
+    return `<div class="row${on?' done':''}"><button class="chk${on?' on':''}" data-chk="${esc(t.id)}" aria-label="${on?'Desmarcar':'Marcar'} ${esc(t.title)}" aria-pressed="${on}"></button>${t.time?`<span class="hr">${esc(t.time)}</span>`:''}<div class="t" data-edit="${esc(t.id)}" role="button" tabindex="0">${esc(t.title)}${info.length?`<small>${esc(info.join(' · '))}</small>`:''}</div><button class="x" data-deltask="${esc(t.id)}" aria-label="Apagar ${esc(t.title)}">✕</button></div>`};
+  const timed=list.filter(t=>t.time).sort(byTime),rest=list.filter(t=>!t.time),daily=rest.filter(t=>rep(t)==='daily'),weekly=rest.filter(t=>rep(t)==='weekly'),once=rest.filter(t=>rep(t)==='once');const rows=(l,sr)=>l.map(t=>row(t,sr)).join('');
   const tasksHtml=list.length?
-    (daily.length?`<div class="sec">Todo dia</div><div class="list">${daily.map(row).join('')}</div>`:'')+
-    (weekly.length?`<div class="sec">Em dias da semana</div><div class="list">${weekly.map(row).join('')}</div>`:'')+
-    (once.length?`<div class="sec">Só ${day===today()?'hoje':'neste dia'}</div><div class="list">${once.map(row).join('')}</div>`:''):
+    (timed.length?`<div class="sec">Com horário</div><div class="list">${rows(timed,true)}</div>`:'')+
+    (daily.length?`<div class="sec">Todo dia${timed.length?', sem horário':''}</div><div class="list">${rows(daily)}</div>`:'')+
+    (weekly.length?`<div class="sec">Em dias da semana</div><div class="list">${rows(weekly)}</div>`:'')+
+    (once.length?`<div class="sec">Só ${day===today()?'hoje':'neste dia'}</div><div class="list">${rows(once)}</div>`:''):
     `<div class="list"><div class="empty">Sua lista de ${esc(dayLabel(day).toLowerCase())} está vazia.<br>Toque em uma ideia para começar ou no + para criar a sua.<div class="chips">${SUG.map(s=>`<button class="chip" data-sug="${esc(s)}">${esc(s)}</button>`).join('')}</div></div></div>`;
   $('#main').innerHTML=tasksHtml+`<div class="sec">Seus dados</div><div class="list"><div class="row" role="button" tabindex="0" data-backup><div class="t">Cópia de segurança<small>${cloud?'Salvos na sua conta do Claude.':'Salvos neste aparelho.'} Copiar ou restaurar as tarefas.</small></div><span aria-hidden="true">›</span></div></div>`}
 
@@ -167,19 +183,19 @@ function close(){$('#layer').innerHTML=''}
 function taskForm(id){const e=id?cfg.tasks.find(t=>t.id===id):null;const r0=e?rep(e):'daily';
   const days0=e&&r0==='weekly'?e.days:[dow(day)],date0=e&&r0==='once'?e.date:day;
   sheet(`<h2>${e?'Editar tarefa':'Nova tarefa'}</h2><label for="tt">O que fazer</label><input class="in" id="tt" maxlength="120" autocomplete="off" placeholder="Ex.: Tomar remédio" value="${esc(e?.title||'')}">
+  <div class="two"><div><label for="th">Horário</label><input class="in" type="time" id="th" value="${esc(e?.time||'')}"></div><div><label for="tr">Lembrete</label><select class="in" id="tr">${REM.map(([v,l])=>`<option value="${v??''}"${(e?.remind??null)===v?' selected':''}>${l}</option>`).join('')}</select></div></div>
   <label>Repetir</label><div class="seg" data-v="${r0}"><button type="button" data-v="daily">Todo dia</button><button type="button" data-v="weekly">Toda semana</button><button type="button" data-v="once">Uma data</button></div>
   <div data-p="weekly"><div class="wd">${ORD.map(x=>`<button type="button" class="chip" data-wd="${x}" aria-pressed="false" aria-label="${SEM[x]}">${SEM3[x]}</button>`).join('')}</div>
     <div class="pre"><button type="button" class="chip" data-pre="1,2,3,4,5">Dias úteis</button><button type="button" class="chip" data-pre="6,0">Fim de semana</button><button type="button" class="chip" data-pre="1,3,5">Seg, Qua, Sex</button><button type="button" class="chip" data-pre="2,4">Ter e Qui</button></div>
     <p class="note" data-sum></p></div>
   <div data-p="once"><input class="in" type="date" id="td" value="${esc(date0)}" aria-label="Data"></div>
+  <button type="button" class="cal" data-cal hidden>Pôr no Calendário do iPhone, com alarme</button>
+  <p class="note" data-calnote hidden>O app avisa na hora quando estiver aberto. Para ser avisado com o app fechado, use o botão acima: o Calendário do iPhone toca o alarme. Se mudar o horário depois, adicione de novo e apague o evento antigo no Calendário.</p>
   <div class="acts">${e?'<button type="button" class="btn" data-del style="flex:none;padding:0 14px;background:none;color:var(--cor)">Apagar</button>':''}<button type="button" class="btn" data-close>Cancelar</button><button class="btn pri">${e?'Salvar':'Adicionar'}</button></div>`,
   f=>{const title=f.tt.value.trim();if(!title){f.tt.focus();return}
-    const r=f.querySelector('.seg').dataset.v,days=[...f.querySelectorAll('[data-wd].on')].map(b=>+b.dataset.wd);
-    if(r==='weekly'&&!days.length){showToast('Escolha pelo menos um dia da semana.');return}
-    const date=/^\d{4}-\d{2}-\d{2}$/.test(f.td.value)?f.td.value:day;
-    const t={id:e?.id||uid(),title,rep:r,days:r==='weekly'?days:[],date:r==='once'?date:null,from:e?.from||(day<today()?day:today())};
+    const t=readTask(f,e);if(!t)return;
     if(e){const i=cfg.tasks.findIndex(x=>x.id===e.id);cfg.tasks[i]=t}else cfg.tasks.push(t);
-    if(r==='once'&&!e)day=date;save('cfg',cfg);close();render()},
+    if(t.rep==='once'&&!e)day=t.date;save('cfg',cfg);close();render();checkAlarms()},
   f=>{const s=f.querySelector('.seg'),sum=f.querySelector('[data-sum]');
     const set=v=>{s.dataset.v=v;s.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));f.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==v)};
     const upd=()=>{const ds=[...f.querySelectorAll('[data-wd].on')].map(b=>+b.dataset.wd);f.querySelectorAll('[data-wd]').forEach(b=>b.setAttribute('aria-pressed',b.classList.contains('on')));
@@ -189,7 +205,41 @@ function taskForm(id){const e=id?cfg.tasks.find(t=>t.id===id):null;const r0=e?re
     f.querySelector('.wd').onclick=ev=>{const b=ev.target.closest('[data-wd]');if(b){b.classList.toggle('on');upd()}};
     f.querySelector('.pre').onclick=ev=>{const b=ev.target.closest('[data-pre]');if(b)pick(b.dataset.pre.split(',').map(Number))};
     f.querySelector('[data-del]')?.addEventListener('click',()=>{close();delTask(e.id)});
+    const th=f.th,tr=f.tr,cal=f.querySelector('[data-cal]'),cn=f.querySelector('[data-calnote]');
+    const tm=()=>{tr.disabled=!th.value;cal.hidden=cn.hidden=!th.value};th.addEventListener('input',tm);th.addEventListener('change',tm);tm();
+    cal.onclick=()=>{const t=readTask(f,e,true);if(t)toCalendar(t)};
     set(r0);pick(days0)})}
+function readTask(f,e,silent){const title=f.tt.value.trim();if(!title){f.tt.focus();return null}
+  const r=f.querySelector('.seg').dataset.v,days=[...f.querySelectorAll('[data-wd].on')].map(b=>+b.dataset.wd);
+  if(r==='weekly'&&!days.length){showToast('Escolha pelo menos um dia da semana.');return null}
+  const date=/^\d{4}-\d{2}-\d{2}$/.test(f.td.value)?f.td.value:day,time=/^\d{2}:\d{2}/.test(f.th.value)?f.th.value.slice(0,5):null;
+  return{id:e?.id||uid(),title,rep:r,days:r==='weekly'?days:[],date:r==='once'?date:null,from:e?.from||(day<today()?day:today()),time,remind:time&&f.tr.value!==''?+f.tr.value:null}}
+
+/* calendário do iPhone (.ics com alarme) */
+function icsFor(t){const BY=['SU','MO','TU','WE','TH','FR','SA'],r=rep(t);let start=r==='once'?t.date:(t.from>today()?t.from:today());
+  if(r==='weekly')for(let i=0;i<7&&!t.days.includes(dow(start));i++)start=addDays(start,1);
+  const e=x=>String(x).replace(/[\\;,]/g,m=>'\\'+m).replace(/\r?\n/g,'\\n'),n=new Date();
+  const stamp=n.getUTCFullYear()+pad(n.getUTCMonth()+1)+pad(n.getUTCDate())+'T'+pad(n.getUTCHours())+pad(n.getUTCMinutes())+pad(n.getUTCSeconds())+'Z';
+  return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Meu Dia//PT-BR','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+t.id+'@meudia','DTSTAMP:'+stamp,
+    'DTSTART:'+start.replace(/-/g,'')+'T'+t.time.replace(':','')+'00','DURATION:PT15M',
+    ...(r==='daily'?['RRULE:FREQ=DAILY']:r==='weekly'?['RRULE:FREQ=WEEKLY;BYDAY='+ORD.filter(x=>t.days.includes(x)).map(x=>BY[x]).join(',')]:[]),
+    'SUMMARY:'+e(t.title),'DESCRIPTION:Tarefa do Meu Dia','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(t.title),'TRIGGER:-PT'+(t.remind||0)+'M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')+'\r\n'}
+async function toCalendar(t){const data=icsFor(t),name=(t.title.replace(/[^\p{L}\p{N} ]/gu,'').trim().slice(0,40)||'tarefa')+'.ics';
+  if(dl){try{await dl.save({filename:name,data});showToast('Abra o arquivo e toque em Adicionar ao Calendário.')}catch(err){if(err?.code!=='declined')showToast('Não consegui gerar o arquivo agora.')}return}
+  const url=URL.createObjectURL(new Blob([data],{type:'text/calendar;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  showToast('Toque no arquivo e em Adicionar ao Calendário.')}
+
+/* aviso dentro do app quando chega a hora */
+let dl=null;
+function alarmSeen(){try{return JSON.parse(localStorage.getItem(LS+'avisos'))||{}}catch{return{}}}
+function checkAlarms(){if(document.querySelector('.alarm'))return;const d=today(),now=new Date(),mins=now.getHours()*60+now.getMinutes(),seen=alarmSeen(),got=seen[d]||[];
+  const due=tasksFor(d).filter(t=>t.time&&t.remind!=null&&!isDone(d,t.id)&&!got.includes(t.id)).map(t=>{const[h,m]=t.time.split(':').map(Number);return{t,at:h*60+m-t.remind}}).filter(x=>mins>=x.at&&mins<=x.at+120).sort((a,b)=>a.at-b.at)[0];
+  if(!due)return;const t=due.t,el=document.createElement('div');el.className='alarm';el.setAttribute('role','alert');
+  el.innerHTML=`<small>Lembrete · ${esc(t.time)}</small><b></b><div class="acts"><button class="btn" data-a="ok">Ok</button><button class="btn pri" data-a="done">Marcar feita</button></div>`;
+  el.querySelector('b').textContent=t.title;document.body.append(el);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch{}
+  el.onclick=ev=>{const a=ev.target.closest('[data-a]')?.dataset.a;if(!a)return;const s=alarmSeen();for(const k in s)if(k<addDays(d,-3))delete s[k];s[d]=[...(s[d]||[]),t.id];try{localStorage.setItem(LS+'avisos',JSON.stringify(s))}catch{}
+    if(a==='done'){done[d]=[...(done[d]||[]).filter(x=>x!==t.id),t.id];save('done',done);render()}el.remove();setTimeout(checkAlarms,400)}}
+setInterval(checkAlarms,20000);
 function delTask(id){const i=cfg.tasks.findIndex(x=>x.id===id),old=cfg.tasks[i];cfg.tasks.splice(i,1);save('cfg',cfg);render();showToast('Tarefa apagada',()=>{cfg.tasks.splice(i,0,old);save('cfg',cfg);render()})}
 function addTask(title){cfg.tasks.push({id:uid(),title,rep:'daily',days:[],date:null,from:day<today()?day:today()});save('cfg',cfg);render()}
 
@@ -211,10 +261,11 @@ $('#main').onclick=e=>{const t=e.target.closest('[data-chk],[data-deltask],[data
   else if('backup' in t.dataset)backupForm()};
 $('#main').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role=button]')){e.preventDefault();e.target.click()}};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&day!==today()&&!document.querySelector('.sheet')){day=today();render()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(day!==today()&&!document.querySelector('.sheet')){day=today();render()}checkAlarms()});
 
-async function boot(){const c=await load('cfg',{tasks:[]});cfg={tasks:Array.isArray(c.tasks)?c.tasks:[]};done=await load('done',{});render()}
+async function boot(){const c=await load('cfg',{tasks:[]});cfg={tasks:Array.isArray(c.tasks)?c.tasks:[]};done=await load('done',{});render();checkAlarms()}
 boot();
+if(window.claude&&typeof window.claude.use==='function')claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
 (async()=>{if(!window.claude||typeof window.claude.use!=='function')return;
   try{const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;
     cloud=db.collection('data/users/'+id);for(const k in cache)delete cache[k];await boot()}catch{}})();
