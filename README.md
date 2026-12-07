@@ -1,11 +1,12 @@
 # Diversos (público)
 
-## Meu Dia
+Apps de celular. Abra no iPhone pelo Safari: https://zlsplacker.github.io/diversos-public/
 
-App de celular para **tarefas diárias** e **gastos do mês**.
+| App | Endereço | O que faz |
+| --- | --- | --- |
+| **Meu Dia** | https://zlsplacker.github.io/diversos-public/meu-dia/ | Tarefas diárias: repetir todo dia ou só num dia, semana com progresso, sequência de dias |
+| **Meus Gastos** | https://zlsplacker.github.io/diversos-public/meus-gastos/ | Gastos do mês: categorias, forma de pagamento, entradas, limite mensal, resumo de 6 meses |
 
-Abra no iPhone pelo Safari: https://zlsplacker.github.io/diversos-public/
+Para instalar: abra o endereço do app no Safari e toque em **Compartilhar → Adicionar à Tela de Início**. Instale os dois separadamente; cada um ganha seu ícone.
 
-Para instalar como app: **Compartilhar → Adicionar à Tela de Início**. Ele abre em tela cheia, com ícone próprio.
-
-Os dados ficam guardados só no próprio celular (no Safari/app da Tela de Início). Use **Resumo → Cópia de segurança** de vez em quando para guardar uma cópia em Notas.
+Os dados ficam guardados só no próprio celular. Use **Cópia de segurança** dentro de cada app para guardar uma cópia em Notas.
