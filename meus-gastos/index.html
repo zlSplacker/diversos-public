@@ -178,7 +178,12 @@ async function renderSum(){
   <div class="sec">Seus dados</div><div class="list"><div class="row" role="button" tabindex="0" data-backup><div class="t">Cópia de segurança<small>${cloud?'Salvos na sua conta do Claude.':'Salvos neste aparelho.'} Copiar ou restaurar os gastos.</small></div><span aria-hidden="true">›</span></div></div>`}
 
 function sheet(html,onSubmit,after){const L=$('#layer');L.innerHTML=`<div class="sheet"><form novalidate>${html}</form></div>`;const f=L.querySelector('form');
-  L.querySelector('.sheet').onclick=e=>{if(e.target.classList.contains('sheet'))close()};f.onsubmit=e=>{e.preventDefault();onSubmit(f)};
+  L.querySelector('.sheet').onclick=e=>{if(e.target.classList.contains('sheet'))close()};
+  /* sem depender do envio de formulário (o app do Claude no iPhone pode bloqueá-lo): o botão principal salva no toque */
+  f.querySelectorAll('button:not([type])').forEach(b=>{b.type='button';b.dataset.submit=''});
+  f.onsubmit=e=>e.preventDefault();
+  f.addEventListener('click',e=>{if(e.target.closest('[data-submit]')){e.preventDefault();onSubmit(f)}});
+  f.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input:not([type=time]):not([type=date])')){e.preventDefault();onSubmit(f)}});
   f.querySelector('[data-close]')?.addEventListener('click',close);after&&after(f);setTimeout(()=>f.querySelector('input:not([type=date])')?.focus(),60)}
 function close(){$('#layer').innerHTML=''}
 

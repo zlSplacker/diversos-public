@@ -210,7 +210,12 @@ function render(){
   $('#main').innerHTML=tasksHtml}
 
 function sheet(html,onSubmit,after){const L=$('#layer');L.innerHTML=`<div class="sheet"><form novalidate>${html}</form></div>`;const f=L.querySelector('form');
-  L.querySelector('.sheet').onclick=e=>{if(e.target.classList.contains('sheet'))close()};f.onsubmit=e=>{e.preventDefault();onSubmit(f)};
+  L.querySelector('.sheet').onclick=e=>{if(e.target.classList.contains('sheet'))close()};
+  /* sem depender do envio de formulário (o app do Claude no iPhone pode bloqueá-lo): o botão principal salva no toque */
+  f.querySelectorAll('button:not([type])').forEach(b=>{b.type='button';b.dataset.submit=''});
+  f.onsubmit=e=>e.preventDefault();
+  f.addEventListener('click',e=>{if(e.target.closest('[data-submit]')){e.preventDefault();onSubmit(f)}});
+  f.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input:not([type=time]):not([type=date])')){e.preventDefault();onSubmit(f)}});
   f.querySelector('[data-close]')?.addEventListener('click',close);after&&after(f);setTimeout(()=>f.querySelector('input')?.focus(),60)}
 function close(){$('#layer').innerHTML='';if(miscOpen){miscOpen=false;miscBadge()}}
 
@@ -224,14 +229,17 @@ function miscSheet(){miscOpen=true;const L=$('#layer');L.innerHTML='<div class="
   let mode='add';
   const draw=keep=>{const pend=misc.items.filter(i=>!i.done),fin=misc.items.filter(i=>i.done);
     if(mode==='add'){f.innerHTML=`<div class="mh"><h2>Tarefas diversas</h2><button type="button" class="swap" data-mode="list">Ver tarefas${pend.length?` <b>${pend.length}</b>`:''}</button></div>
-    <label for="mi">Nova tarefa</label><div class="addrow"><input class="in" id="mi" maxlength="120" autocomplete="off" placeholder="Ex.: Trocar a lâmpada" aria-label="Nova tarefa"><button class="btn pri">Adicionar</button></div>
+    <label for="mi">Nova tarefa</label><div class="addrow"><input class="in" id="mi" maxlength="120" autocomplete="off" placeholder="Ex.: Trocar a lâmpada" aria-label="Nova tarefa"><button type="button" class="btn pri" data-madd>Adicionar</button></div>
     <div class="acts"><button type="button" class="btn" data-fechar>Fechar</button></div>`;if(keep)f.mi.focus();return}
     f.innerHTML=`<div class="mh"><h2>Suas tarefas</h2><button type="button" class="swap" data-mode="add">+ Nova tarefa</button></div>
     ${pend.length?`<div class="list">${pend.map(row).join('')}</div>`:`<div class="list"><div class="empty">Nenhuma tarefa pendente.</div></div>`}
     ${fin.length?`<div class="sec sech"><span>Concluídas (${fin.length})</span><button type="button" class="linkbtn" data-mclear>Limpar concluídas</button></div><div class="list">${fin.map(row).join('')}</div>`:''}
     <div class="acts"><button type="button" class="btn" data-fechar>Fechar</button></div>`};
-  f.onsubmit=e=>{e.preventDefault();const v=f.mi.value.trim();if(!v){f.mi.focus();return}misc.items.unshift({id:uid(),title:v,done:false,at:Date.now()});saveMisc();draw(true);showToast('Tarefa adicionada.')};
-  f.onclick=e=>{const b=e.target.closest('[data-mchk],[data-mdel],[data-mren],[data-mclear],[data-fechar],[data-mode]');if(!b)return;
+  const addMisc=()=>{const v=f.mi.value.trim();if(!v){f.mi.focus();return}misc.items.unshift({id:uid(),title:v,done:false,at:Date.now()});saveMisc();draw(true);showToast('Tarefa adicionada.')};
+  f.onsubmit=e=>e.preventDefault();
+  f.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='mi'){e.preventDefault();addMisc()}});
+  f.onclick=e=>{const b=e.target.closest('[data-mchk],[data-mdel],[data-mren],[data-mclear],[data-fechar],[data-mode],[data-madd]');if(!b)return;
+    if('madd' in b.dataset){addMisc();return}
     if(b.dataset.mode){mode=b.dataset.mode;draw(mode==='add');return}
     if(b.dataset.mchk){const it=misc.items.find(i=>i.id===b.dataset.mchk);it.done=!it.done;it.doneAt=it.done?Date.now():null;saveMisc();draw()}
     else if(b.dataset.mdel){const i=misc.items.findIndex(x=>x.id===b.dataset.mdel),old=misc.items[i];misc.items.splice(i,1);saveMisc();draw();showToast('Tarefa apagada',()=>{misc.items.splice(i,0,old);saveMisc();if(miscOpen)draw()})}
