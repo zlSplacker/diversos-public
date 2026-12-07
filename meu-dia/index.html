@@ -87,6 +87,8 @@ select.in{appearance:none;-webkit-appearance:none;background-image:linear-gradie
 .addrow .btn{flex:none;padding:0 16px;min-height:48px}
 .sheet .list{margin-top:6px}
 .row .t input{width:100%;font:inherit;border:1px solid var(--acc);border-radius:8px;padding:6px 8px;background:var(--bg);font-size:16px}
+.addtime{display:block;width:100%;margin-top:14px;min-height:48px;border:1px dashed var(--line);border-radius:12px;background:none;color:var(--acc);font-weight:600;cursor:pointer;text-align:left;padding:0 14px}
+.addtime span{color:var(--mut);font-weight:400}
 .linkbtn{border:0;background:none;color:var(--acc);font-weight:600;cursor:pointer;min-height:40px;padding:0 4px;font-size:14px}
 .sech{display:flex;align-items:center;justify-content:space-between}
 .mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
@@ -238,7 +240,8 @@ function miscSheet(){miscOpen=true;const L=$('#layer');L.innerHTML='<div class="
 function taskForm(id){const e=id?cfg.tasks.find(t=>t.id===id):null;const r0=e?rep(e):'daily';
   const days0=e&&r0==='weekly'?e.days:[dow(day)],date0=e&&r0==='once'?e.date:day;
   sheet(`<h2>${e?'Editar tarefa':'Nova tarefa'}</h2><label for="tt">O que fazer</label><input class="in" id="tt" maxlength="120" autocomplete="off" placeholder="Ex.: Tomar remédio" value="${esc(e?.title||'')}">
-  <div class="two"><div><label for="th">Horário</label><input class="in" type="time" id="th" value="${esc(e?.time||'')}"></div><div><label for="tr">Lembrete</label><select class="in" id="tr">${REM.map(([v,l])=>`<option value="${v??''}"${(e?.remind??null)===v?' selected':''}>${l}</option>`).join('')}</select></div></div>
+  <button type="button" class="addtime" data-addtime>+ Adicionar horário <span>(opcional)</span></button>
+  <div data-timebox><div class="two"><div><label for="th">Horário</label><input class="in" type="time" id="th" value="${esc(e?.time||'')}"></div><div><label for="tr">Lembrete</label><select class="in" id="tr">${REM.map(([v,l])=>`<option value="${v??''}"${(e?.remind??null)===v?' selected':''}>${l}</option>`).join('')}</select></div></div><button type="button" class="linkbtn" data-notime>Remover horário</button></div>
   <label>Repetir</label><div class="seg" data-v="${r0}"><button type="button" data-v="daily">Todo dia</button><button type="button" data-v="weekly">Toda semana</button><button type="button" data-v="once">Uma data</button></div>
   <div data-p="weekly"><div class="wd">${ORD.map(x=>`<button type="button" class="chip" data-wd="${x}" aria-pressed="false" aria-label="${SEM[x]}">${SEM3[x]}</button>`).join('')}</div>
     <div class="pre"><button type="button" class="chip" data-pre="1,2,3,4,5">Dias úteis</button><button type="button" class="chip" data-pre="6,0">Fim de semana</button><button type="button" class="chip" data-pre="1,3,5">Seg, Qua, Sex</button><button type="button" class="chip" data-pre="2,4">Ter e Qui</button></div>
@@ -261,13 +264,16 @@ function taskForm(id){const e=id?cfg.tasks.find(t=>t.id===id):null;const r0=e?re
     f.querySelector('.pre').onclick=ev=>{const b=ev.target.closest('[data-pre]');if(b)pick(b.dataset.pre.split(',').map(Number))};
     f.querySelector('[data-del]')?.addEventListener('click',()=>{close();delTask(e.id)});
     const th=f.th,tr=f.tr,cal=f.querySelector('[data-cal]'),cn=f.querySelector('[data-calnote]');
-    const tm=()=>{tr.disabled=!th.value;cal.hidden=cn.hidden=!th.value};th.addEventListener('input',tm);th.addEventListener('change',tm);tm();
+    const box=f.querySelector('[data-timebox]'),add=f.querySelector('[data-addtime]');
+    const tm=()=>{const on=!box.hidden&&!!th.value;tr.disabled=!th.value;cal.hidden=cn.hidden=!on};th.addEventListener('input',tm);th.addEventListener('change',tm);
+    const show=v=>{box.hidden=!v;add.hidden=v;if(!v){th.value='';tr.value=''}tm()};
+    add.onclick=()=>{show(true);th.focus()};f.querySelector('[data-notime]').onclick=()=>show(false);show(!!e?.time);
     cal.onclick=()=>{const t=readTask(f,e,true);if(t)toCalendar(t)};
     set(r0);pick(days0)})}
 function readTask(f,e,silent){const title=f.tt.value.trim();if(!title){f.tt.focus();return null}
   const r=f.querySelector('.seg').dataset.v,days=[...f.querySelectorAll('[data-wd].on')].map(b=>+b.dataset.wd);
   if(r==='weekly'&&!days.length){showToast('Escolha pelo menos um dia da semana.');return null}
-  const date=/^\d{4}-\d{2}-\d{2}$/.test(f.td.value)?f.td.value:day,time=/^\d{2}:\d{2}/.test(f.th.value)?f.th.value.slice(0,5):null;
+  const date=/^\d{4}-\d{2}-\d{2}$/.test(f.td.value)?f.td.value:day,time=!f.querySelector('[data-timebox]').hidden&&/^\d{2}:\d{2}/.test(f.th.value)?f.th.value.slice(0,5):null;
   return{id:e?.id||uid(),title,rep:r,days:r==='weekly'?days:[],date:r==='once'?date:null,from:e?.from||(day<today()?day:today()),time,remind:time&&f.tr.value!==''?+f.tr.value:null}}
 
 /* calendário do iPhone (.ics com alarme) */
