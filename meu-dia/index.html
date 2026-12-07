@@ -83,17 +83,16 @@ select.in{appearance:none;-webkit-appearance:none;background-image:linear-gradie
 .mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .mh h2{margin:0;font-size:24px}
 .mh .nav button{background:var(--soft);color:var(--ink)}
-.mg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.mg{margin-bottom:6px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
 .mg .wh{font-size:12px;font-weight:600;color:var(--mut);padding:4px 0}
 .mg button{border:0;background:none;border-radius:14px;min-height:50px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:17px;font-variant-numeric:tabular-nums;color:var(--ink)}
 .mg button.out{color:var(--mut);opacity:.45}
 .mg button.tod{box-shadow:inset 0 0 0 2px var(--acc);font-weight:700}
 .mg button.sel{background:var(--g);color:#fff;font-weight:700}
 .mg button i{width:6px;height:6px;border-radius:50%;background:transparent}
-.mg button i.has{background:var(--line)}.mg button i.part{background:var(--acc);opacity:.5}.mg button i.full{background:var(--acc)}
-.mg button.sel i{background:var(--lime)!important;opacity:1}
-.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:12px}
-.leg span{display:flex;align-items:center;gap:6px}.leg i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.mg button i.has{background:var(--acc)}
+.mg button.sel i.has{background:var(--lime)}
+
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:10}
 .sheet form{background:var(--card);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));animation:up .25s ease-out;max-height:92vh;overflow:auto}
 @keyframes up{from{transform:translateY(40%);opacity:.4}}
@@ -268,13 +267,12 @@ function calendar(){let m=day.slice(0,7);
   const L=$('#layer');L.innerHTML='<div class="sheet"><form novalidate></form></div>';const f=L.querySelector('form');
   L.querySelector('.sheet').onclick=e=>{if(e.target.classList.contains('sheet'))close()};
   const draw=()=>{const[y,mo]=m.split('-').map(Number),first=m+'-01',start=addDays(first,-((dow(first)+6)%7)),t=today();
-    const cells=[...Array(42)].map((_,i)=>{const d=addDays(start,i),l=tasksFor(d),k=l.filter(x=>isDone(d,x.id)).length,st=!l.length?'':k===l.length?'full':k?'part':'has';
+    const cells=[...Array(42)].map((_,i)=>{const d=addDays(start,i),l=tasksFor(d),k=l.filter(x=>isDone(d,x.id)).length,st=l.length&&k<l.length?'has':'';
       const cls=[d.slice(0,7)!==m?'out':'',d===t?'tod':'',d===day?'sel':''].join(' ').trim();
-      return `<button type="button" data-pick="${d}" class="${cls}" aria-label="${esc(dayLabel(d))}${l.length?', '+l.length+' tarefa'+(l.length>1?'s':''):''}">${parseD(d).getDate()}<i class="${st}"></i></button>`});
+      return `<button type="button" data-pick="${d}" class="${cls}" aria-label="${esc(dayLabel(d))}${st?', tem tarefas':''}">${parseD(d).getDate()}<i class="${st}"></i></button>`});
     const rows=addDays(start,35).slice(0,7)>m?35:42;
     f.innerHTML=`<div class="mh"><h2>${MESL[mo-1]}${y!==new Date().getFullYear()?' '+y:''}</h2><div class="nav"><button type="button" data-mm="-1" aria-label="Mês anterior">‹</button><button type="button" data-mm="1" aria-label="Próximo mês">›</button></div></div>
     <div class="mg">${['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(w=>`<span class="wh">${w}</span>`).join('')}${cells.slice(0,rows).join('')}</div>
-    <div class="leg"><span><i style="background:var(--acc)"></i>Tudo feito</span><span><i style="background:var(--acc);opacity:.5"></i>Em parte</span><span><i style="background:var(--line)"></i>Tem tarefas</span></div>
     <div class="acts"><button type="button" class="btn" data-hoje>Hoje</button><button type="button" class="btn pri" data-fechar>Fechar</button></div>`};
   f.onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.mm){const[y,mo]=m.split('-').map(Number),d=new Date(y,mo-1+ +b.dataset.mm,1);m=d.getFullYear()+'-'+pad(d.getMonth()+1);draw()}
