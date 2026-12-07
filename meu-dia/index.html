@@ -90,6 +90,8 @@ select.in{appearance:none;-webkit-appearance:none;background-image:linear-gradie
 .addtime{display:block;width:100%;margin-top:14px;min-height:48px;border:1px dashed var(--line);border-radius:12px;background:none;color:var(--acc);font-weight:600;cursor:pointer;text-align:left;padding:0 14px}
 .addtime span{color:var(--mut);font-weight:400}
 .linkbtn{border:0;background:none;color:var(--acc);font-weight:600;cursor:pointer;min-height:40px;padding:0 4px;font-size:14px}
+.swap{border:0;background:var(--soft);color:var(--acc);font-weight:600;border-radius:22px;min-height:44px;padding:0 16px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:8px;font-size:15px}
+.swap b{background:var(--cor);color:#fff;border-radius:11px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px;padding:0 6px}
 .sech{display:flex;align-items:center;justify-content:space-between}
 .mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .mh h2{margin:0;font-size:24px}
@@ -119,6 +121,7 @@ label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:12px 
 .btn.pri{background:var(--g);color:#fff}
 :focus-visible{outline:3px solid var(--cor);outline-offset:2px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(164px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 10px 10px 16px;display:flex;gap:12px;align-items:center;z-index:20;font-size:14px;max-width:92vw}
+.sheet~.toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 12px)}
 .toast button{border:0;background:none;color:var(--cor);font-weight:700;min-height:36px;cursor:pointer}
 .note{font-size:13px;color:var(--mut);margin:10px 4px;line-height:1.45}
 textarea.in{height:110px;padding:10px;font-size:13px;font-family:ui-monospace,monospace}
@@ -218,15 +221,18 @@ function saveMisc(){save('misc',misc);miscBadge()}
 function miscSheet(){miscOpen=true;const L=$('#layer');L.innerHTML='<div class="sheet"><form novalidate></form></div>';const f=L.querySelector('form');
   L.querySelector('.sheet').onclick=e=>{if(e.target.classList.contains('sheet'))close()};
   const row=i=>`<div class="row${i.done?' done':''}"><button type="button" class="chk${i.done?' on':''}" data-mchk="${esc(i.id)}" aria-pressed="${!!i.done}" aria-label="${i.done?'Desmarcar':'Marcar'} ${esc(i.title)}"></button><div class="t" data-mren="${esc(i.id)}" role="button" tabindex="0">${esc(i.title)}</div><button type="button" class="x" data-mdel="${esc(i.id)}" aria-label="Apagar ${esc(i.title)}">✕</button></div>`;
+  let mode='add';
   const draw=keep=>{const pend=misc.items.filter(i=>!i.done),fin=misc.items.filter(i=>i.done);
-    f.innerHTML=`<h2>Tarefas diversas</h2><p class="note" style="margin-top:-6px">Sem data, para fazer quando der.</p>
-    <div class="addrow"><input class="in" id="mi" maxlength="120" autocomplete="off" placeholder="Nova tarefa" aria-label="Nova tarefa"><button class="btn pri">Adicionar</button></div>
-    ${pend.length?`<div class="list">${pend.map(row).join('')}</div>`:`<div class="list"><div class="empty">Nada por aqui. Escreva acima e toque em Adicionar.</div></div>`}
+    if(mode==='add'){f.innerHTML=`<div class="mh"><h2>Tarefas diversas</h2><button type="button" class="swap" data-mode="list">Ver tarefas${pend.length?` <b>${pend.length}</b>`:''}</button></div>
+    <label for="mi">Nova tarefa</label><div class="addrow"><input class="in" id="mi" maxlength="120" autocomplete="off" placeholder="Ex.: Trocar a lâmpada" aria-label="Nova tarefa"><button class="btn pri">Adicionar</button></div>
+    <div class="acts"><button type="button" class="btn" data-fechar>Fechar</button></div>`;if(keep)f.mi.focus();return}
+    f.innerHTML=`<div class="mh"><h2>Suas tarefas</h2><button type="button" class="swap" data-mode="add">+ Nova tarefa</button></div>
+    ${pend.length?`<div class="list">${pend.map(row).join('')}</div>`:`<div class="list"><div class="empty">Nenhuma tarefa pendente.</div></div>`}
     ${fin.length?`<div class="sec sech"><span>Concluídas (${fin.length})</span><button type="button" class="linkbtn" data-mclear>Limpar concluídas</button></div><div class="list">${fin.map(row).join('')}</div>`:''}
-    <div class="acts"><button type="button" class="btn" data-fechar>Fechar</button></div>`;
-    if(keep)f.mi.focus()};
-  f.onsubmit=e=>{e.preventDefault();const v=f.mi.value.trim();if(!v){f.mi.focus();return}misc.items.unshift({id:uid(),title:v,done:false,at:Date.now()});saveMisc();draw(true)};
-  f.onclick=e=>{const b=e.target.closest('[data-mchk],[data-mdel],[data-mren],[data-mclear],[data-fechar]');if(!b)return;
+    <div class="acts"><button type="button" class="btn" data-fechar>Fechar</button></div>`};
+  f.onsubmit=e=>{e.preventDefault();const v=f.mi.value.trim();if(!v){f.mi.focus();return}misc.items.unshift({id:uid(),title:v,done:false,at:Date.now()});saveMisc();draw(true);showToast('Tarefa adicionada.')};
+  f.onclick=e=>{const b=e.target.closest('[data-mchk],[data-mdel],[data-mren],[data-mclear],[data-fechar],[data-mode]');if(!b)return;
+    if(b.dataset.mode){mode=b.dataset.mode;draw(mode==='add');return}
     if(b.dataset.mchk){const it=misc.items.find(i=>i.id===b.dataset.mchk);it.done=!it.done;it.doneAt=it.done?Date.now():null;saveMisc();draw()}
     else if(b.dataset.mdel){const i=misc.items.findIndex(x=>x.id===b.dataset.mdel),old=misc.items[i];misc.items.splice(i,1);saveMisc();draw();showToast('Tarefa apagada',()=>{misc.items.splice(i,0,old);saveMisc();if(miscOpen)draw()})}
     else if('mclear' in b.dataset){const old=misc.items.slice();misc.items=misc.items.filter(i=>!i.done);saveMisc();draw();showToast('Concluídas apagadas',()=>{misc.items=old;saveMisc();if(miscOpen)draw()})}
