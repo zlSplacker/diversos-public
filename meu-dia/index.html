@@ -80,6 +80,15 @@ select.in{appearance:none;-webkit-appearance:none;background-image:linear-gradie
 .fab{position:fixed;z-index:6;right:max(20px,env(safe-area-inset-right));bottom:calc(88px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;padding:0;background:var(--cor);color:#fff;font-size:32px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.22)}
 .calbtn{width:52px;height:52px;border-radius:16px;background:var(--soft);color:var(--acc)}
 .calbtn svg{width:26px;height:26px}
+.calbtn{position:relative}
+.badge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:var(--cor);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 6px;border:2px solid var(--card)}
+.addrow{display:flex;gap:8px;margin:4px 0 6px}
+.addrow .in{flex:1}
+.addrow .btn{flex:none;padding:0 16px;min-height:48px}
+.sheet .list{margin-top:6px}
+.row .t input{width:100%;font:inherit;border:1px solid var(--acc);border-radius:8px;padding:6px 8px;background:var(--bg);font-size:16px}
+.linkbtn{border:0;background:none;color:var(--acc);font-weight:600;cursor:pointer;min-height:40px;padding:0 4px;font-size:14px}
+.sech{display:flex;align-items:center;justify-content:space-between}
 .mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .mh h2{margin:0;font-size:24px}
 .mh .nav button{background:var(--soft);color:var(--ink)}
@@ -118,6 +127,7 @@ textarea.in{height:110px;padding:10px;font-size:13px;font-family:ui-monospace,mo
 <main id="main"><p class="empty">Carregando…</p></main>
 <footer class="foot">
   <button class="calbtn" id="calbtn" aria-label="Abrir calendário"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="8.5" cy="15" r="1" fill="currentColor"/><circle cx="12" cy="15" r="1" fill="currentColor"/><circle cx="15.5" cy="15" r="1" fill="currentColor"/></svg></button>
+  <button class="calbtn" id="miscbtn" aria-label="Tarefas diversas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2"/><circle cx="5" cy="18" r="1.2" fill="currentColor"/></svg><span class="badge" id="miscn" hidden></span></button>
 </footer>
 <button class="fab" id="fab" aria-label="Nova tarefa">+</button>
 <div id="layer"></div>
@@ -149,7 +159,7 @@ async function load(k,def){if(k in cache)return cache[k];let v=local.get(k);
   if(cloud){try{const s=await cloud.doc(k).get();if(s.exists){v=s.data().v}else if(v!=null){save(k,v)}}catch{}}
   cache[k]=v??def;return cache[k]}
 
-let cfg={tasks:[]};let done={};let day=today();
+let cfg={tasks:[]};let done={};let misc={items:[]};let day=today();
 const rep=t=>t.rep||(t.daily?'daily':'once');
 const dow=d=>parseD(d).getDay();
 const tasksFor=d=>cfg.tasks.filter(t=>{const r=rep(t);return r==='once'?t.date===d:t.from<=d&&(r==='daily'||(t.days||[]).includes(dow(d)))});
@@ -197,7 +207,33 @@ function render(){
 function sheet(html,onSubmit,after){const L=$('#layer');L.innerHTML=`<div class="sheet"><form novalidate>${html}</form></div>`;const f=L.querySelector('form');
   L.querySelector('.sheet').onclick=e=>{if(e.target.classList.contains('sheet'))close()};f.onsubmit=e=>{e.preventDefault();onSubmit(f)};
   f.querySelector('[data-close]')?.addEventListener('click',close);after&&after(f);setTimeout(()=>f.querySelector('input')?.focus(),60)}
-function close(){$('#layer').innerHTML=''}
+function close(){$('#layer').innerHTML='';if(miscOpen){miscOpen=false;miscBadge()}}
+
+/* tarefas diversas: lista simples, sem data */
+let miscOpen=false;
+function miscBadge(){const n=misc.items.filter(i=>!i.done).length,b=$('#miscn');b.hidden=!n;b.textContent=n>99?'99+':n}
+function saveMisc(){save('misc',misc);miscBadge()}
+function miscSheet(){miscOpen=true;const L=$('#layer');L.innerHTML='<div class="sheet"><form novalidate></form></div>';const f=L.querySelector('form');
+  L.querySelector('.sheet').onclick=e=>{if(e.target.classList.contains('sheet'))close()};
+  const row=i=>`<div class="row${i.done?' done':''}"><button type="button" class="chk${i.done?' on':''}" data-mchk="${esc(i.id)}" aria-pressed="${!!i.done}" aria-label="${i.done?'Desmarcar':'Marcar'} ${esc(i.title)}"></button><div class="t" data-mren="${esc(i.id)}" role="button" tabindex="0">${esc(i.title)}</div><button type="button" class="x" data-mdel="${esc(i.id)}" aria-label="Apagar ${esc(i.title)}">✕</button></div>`;
+  const draw=keep=>{const pend=misc.items.filter(i=>!i.done),fin=misc.items.filter(i=>i.done);
+    f.innerHTML=`<h2>Tarefas diversas</h2><p class="note" style="margin-top:-6px">Sem data, para fazer quando der.</p>
+    <div class="addrow"><input class="in" id="mi" maxlength="120" autocomplete="off" placeholder="Nova tarefa" aria-label="Nova tarefa"><button class="btn pri">Adicionar</button></div>
+    ${pend.length?`<div class="list">${pend.map(row).join('')}</div>`:`<div class="list"><div class="empty">Nada por aqui. Escreva acima e toque em Adicionar.</div></div>`}
+    ${fin.length?`<div class="sec sech"><span>Concluídas (${fin.length})</span><button type="button" class="linkbtn" data-mclear>Limpar concluídas</button></div><div class="list">${fin.map(row).join('')}</div>`:''}
+    <div class="acts"><button type="button" class="btn" data-fechar>Fechar</button></div>`;
+    if(keep)f.mi.focus()};
+  f.onsubmit=e=>{e.preventDefault();const v=f.mi.value.trim();if(!v){f.mi.focus();return}misc.items.unshift({id:uid(),title:v,done:false,at:Date.now()});saveMisc();draw(true)};
+  f.onclick=e=>{const b=e.target.closest('[data-mchk],[data-mdel],[data-mren],[data-mclear],[data-fechar]');if(!b)return;
+    if(b.dataset.mchk){const it=misc.items.find(i=>i.id===b.dataset.mchk);it.done=!it.done;it.doneAt=it.done?Date.now():null;saveMisc();draw()}
+    else if(b.dataset.mdel){const i=misc.items.findIndex(x=>x.id===b.dataset.mdel),old=misc.items[i];misc.items.splice(i,1);saveMisc();draw();showToast('Tarefa apagada',()=>{misc.items.splice(i,0,old);saveMisc();if(miscOpen)draw()})}
+    else if('mclear' in b.dataset){const old=misc.items.slice();misc.items=misc.items.filter(i=>!i.done);saveMisc();draw();showToast('Concluídas apagadas',()=>{misc.items=old;saveMisc();if(miscOpen)draw()})}
+    else if('fechar' in b.dataset)close()
+    else if(b.dataset.mren&&!b.querySelector('input')){const it=misc.items.find(i=>i.id===b.dataset.mren),inp=document.createElement('input');inp.value=it.title;inp.maxLength=120;inp.setAttribute('aria-label','Editar tarefa');b.textContent='';b.append(inp);inp.focus();
+      let ok=false;const fin=()=>{if(ok)return;ok=true;const v=inp.value.trim();if(v&&v!==it.title){it.title=v;saveMisc()}draw()};
+      inp.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();fin()}else if(ev.key==='Escape'){ev.stopPropagation();ok=true;draw()}};inp.onblur=fin}};
+  f.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-mren]')){e.preventDefault();e.target.click()}};
+  draw()}
 
 function taskForm(id){const e=id?cfg.tasks.find(t=>t.id===id):null;const r0=e?rep(e):'daily';
   const days0=e&&r0==='weekly'?e.days:[dow(day)],date0=e&&r0==='once'?e.date:day;
@@ -283,6 +319,7 @@ function calendar(){let m=day.slice(0,7);
 
 $('#fab').onclick=()=>taskForm();
 $('#calbtn').onclick=calendar;
+$('#miscbtn').onclick=miscSheet;
 $('#cover').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.d)day=addDays(day,+b.dataset.d);else if(b.dataset.day)day=b.dataset.day;else return;render()};
 $('#main').onclick=e=>{const t=e.target.closest('[data-chk],[data-deltask],[data-edit]');if(!t)return;
   if(t.dataset.chk){const id=t.dataset.chk,l=done[day]||[];done[day]=l.includes(id)?l.filter(x=>x!==id):[...l,id];pruneDone();save('done',done);render()}
@@ -292,7 +329,7 @@ $('#main').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[r
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(day!==today()&&!document.querySelector('.sheet')){day=today();render()}checkAlarms()});
 
-async function boot(){const c=await load('cfg',{tasks:[]});cfg={tasks:Array.isArray(c.tasks)?c.tasks:[]};done=await load('done',{});render();checkAlarms()}
+async function boot(){const c=await load('cfg',{tasks:[]});cfg={tasks:Array.isArray(c.tasks)?c.tasks:[]};done=await load('done',{});const mi=await load('misc',{items:[]});misc={items:Array.isArray(mi.items)?mi.items:[]};miscBadge();render();checkAlarms()}
 boot();
 if(window.claude&&typeof window.claude.use==='function')claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
 (async()=>{if(!window.claude||typeof window.claude.use!=='function')return;
