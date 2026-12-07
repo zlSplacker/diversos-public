@@ -114,7 +114,6 @@ const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','de
 const SEM=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const dayLabel=s=>{const t=today();if(s===t)return'Hoje';if(s===addDays(t,-1))return'Ontem';if(s===addDays(t,1))return'Amanhã';const d=parseD(s);return SEM[d.getDay()].replace(/^./,c=>c.toUpperCase())+', '+d.getDate()+' '+MES[d.getMonth()]};
-const SUG=['Beber 2L de água','Ler 10 minutos','Caminhar','Arrumar a cama','Tomar remédio'];
 
 /* armazenamento: nuvem do Claude se houver, senão o próprio celular */
 const LS='meudia:';
@@ -172,7 +171,7 @@ function render(){
     (daily.length?`<div class="sec">Todo dia${timed.length?', sem horário':''}</div><div class="list">${rows(daily)}</div>`:'')+
     (weekly.length?`<div class="sec">Em dias da semana</div><div class="list">${rows(weekly)}</div>`:'')+
     (once.length?`<div class="sec">Só ${day===today()?'hoje':'neste dia'}</div><div class="list">${rows(once)}</div>`:''):
-    `<div class="list"><div class="empty">Sua lista de ${esc(dayLabel(day).toLowerCase())} está vazia.<br>Toque em uma ideia para começar ou no + para criar a sua.<div class="chips">${SUG.map(s=>`<button class="chip" data-sug="${esc(s)}">${esc(s)}</button>`).join('')}</div></div></div>`;
+    `<div class="list"><div class="empty">Sua lista de ${esc(dayLabel(day).toLowerCase())} está vazia.<br>Toque no + para criar uma tarefa.</div></div>`;
   $('#main').innerHTML=tasksHtml+`<div class="sec">Seus dados</div><div class="list"><div class="row" role="button" tabindex="0" data-backup><div class="t">Cópia de segurança<small>${cloud?'Salvos na sua conta do Claude.':'Salvos neste aparelho.'} Copiar ou restaurar as tarefas.</small></div><span aria-hidden="true">›</span></div></div>`}
 
 function sheet(html,onSubmit,after){const L=$('#layer');L.innerHTML=`<div class="sheet"><form novalidate>${html}</form></div>`;const f=L.querySelector('form');
@@ -241,7 +240,6 @@ function checkAlarms(){if(document.querySelector('.alarm'))return;const d=today(
     if(a==='done'){done[d]=[...(done[d]||[]).filter(x=>x!==t.id),t.id];save('done',done);render()}el.remove();setTimeout(checkAlarms,400)}}
 setInterval(checkAlarms,20000);
 function delTask(id){const i=cfg.tasks.findIndex(x=>x.id===id),old=cfg.tasks[i];cfg.tasks.splice(i,1);save('cfg',cfg);render();showToast('Tarefa apagada',()=>{cfg.tasks.splice(i,0,old);save('cfg',cfg);render()})}
-function addTask(title){cfg.tasks.push({id:uid(),title,rep:'daily',days:[],date:null,from:day<today()?day:today()});save('cfg',cfg);render()}
 
 function backupForm(){const json=JSON.stringify({app:'meudia-tarefas',v:2,cfg:{tasks:cfg.tasks},done});
   sheet(`<h2>Cópia de segurança</h2><p class="note">Copie o texto abaixo e guarde em Notas. Para restaurar, cole uma cópia no campo e toque em Restaurar.</p>
@@ -253,11 +251,10 @@ function backupForm(){const json=JSON.stringify({app:'meudia-tarefas',v:2,cfg:{t
 
 $('#fab').onclick=()=>taskForm();
 $('#cover').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.d)day=addDays(day,+b.dataset.d);else if(b.dataset.day)day=b.dataset.day;else return;render()};
-$('#main').onclick=e=>{const t=e.target.closest('[data-chk],[data-deltask],[data-edit],[data-sug],[data-backup]');if(!t)return;
+$('#main').onclick=e=>{const t=e.target.closest('[data-chk],[data-deltask],[data-edit],[data-backup]');if(!t)return;
   if(t.dataset.chk){const id=t.dataset.chk,l=done[day]||[];done[day]=l.includes(id)?l.filter(x=>x!==id):[...l,id];pruneDone();save('done',done);render()}
   else if(t.dataset.deltask)delTask(t.dataset.deltask);
   else if(t.dataset.edit)taskForm(t.dataset.edit);
-  else if(t.dataset.sug)addTask(t.dataset.sug);
   else if('backup' in t.dataset)backupForm()};
 $('#main').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role=button]')){e.preventDefault();e.target.click()}};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
